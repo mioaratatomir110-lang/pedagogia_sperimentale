@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Pedagogia Sperimentale</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #f0f4f8; color: #1a1a2e; min-height: 100vh; }
+  header { background: #1a3a5c; color: white; padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; }
+  header span { font-size: 13px; opacity: 0.8; }
+  .container { max-width: 820px; margin: 0 auto; padding: 24px 16px; }
+
+  /* HOME */
+  .home-card { background: white; border-radius: 14px; padding: 32px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); text-align: center; }
+  .home-card h2 { font-size: 24px; color: #1a3a5c; margin-bottom: 10px; }
+  .home-card p { color: #555; margin-bottom: 24px; line-height: 1.6; }
+  .stats-row { display: flex; gap: 12px; justify-content: center; margin-bottom: 28px; flex-wrap: wrap; }
+  .stat-box { background: #f0f4f8; border-radius: 10px; padding: 14px 22px; text-align: center; min-width: 110px; }
+  .stat-box .num { font-size: 28px; font-weight: 700; color: #1a3a5c; }
+  .stat-box .lbl { font-size: 12px; color: #888; margin-top: 2px; }
+  .quiz-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .quiz-btn { background: #1a3a5c; color: white; border: none; border-radius: 10px; padding: 14px 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s; text-align: center; }
+  .quiz-btn:hover { background: #2a5a8c; }
+  .quiz-btn .sub { font-size: 11px; font-weight: 400; opacity: 0.8; margin-top: 4px; }
+  .btn-random { background: #cc6600; color: white; border: none; border-radius: 10px; padding: 14px 28px; font-size: 15px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+  .btn-random:hover { background: #ee7700; }
+
+  /* QUIZ */
+  .quiz-wrap { display: none; }
+  .quiz-header { background: white; border-radius: 14px; padding: 16px 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .quiz-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .quiz-name { font-size: 16px; font-weight: 700; color: #1a3a5c; }
+  .quiz-score { font-size: 13px; color: #555; }
+  .progress-bg { background: #e8edf2; border-radius: 8px; height: 8px; }
+  .progress-fill { background: #1a3a5c; height: 8px; border-radius: 8px; transition: width 0.4s; }
+
+  .question-card { background: white; border-radius: 14px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; }
+  .q-num { font-size: 12px; color: #888; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .q-text { font-size: 16px; font-weight: 600; line-height: 1.6; margin-bottom: 20px; color: #1a1a2e; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .opt { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border: 1.5px solid #d0d8e4; border-radius: 10px; cursor: pointer; transition: all 0.15s; background: white; text-align: left; width: 100%; font-size: 14px; line-height: 1.5; color: #1a1a2e; }
+  .opt:hover:not(.disabled) { border-color: #1a3a5c; background: #f0f4f8; }
+  .opt-letter { font-weight: 700; min-width: 22px; font-size: 13px; color: #888; flex-shrink: 0; margin-top: 1px; }
+  .opt.correct { border-color: #1a7a3c; background: #e8f5ee; }
+  .opt.correct .opt-letter { color: #1a7a3c; }
+  .opt.correct .opt-text { color: #1a5c2e; font-weight: 600; }
+  .opt.wrong { border-color: #cc2222; background: #fdeaea; }
+  .opt.wrong .opt-letter { color: #cc2222; }
+  .opt.wrong .opt-text { color: #aa1111; }
+  .opt.disabled { cursor: default; }
+  .opt.greyed { opacity: 0.45; }
+  .feedback { margin-top: 14px; padding: 12px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+  .feedback.ok { background: #e8f5ee; color: #1a5c2e; }
+  .feedback.ko { background: #fdeaea; color: #aa1111; }
+
+  .nav-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .btn-nav { background: white; border: 1.5px solid #d0d8e4; border-radius: 10px; padding: 10px 22px; font-size: 14px; font-weight: 600; cursor: pointer; color: #1a3a5c; transition: all 0.15s; }
+  .btn-nav:hover { background: #f0f4f8; border-color: #1a3a5c; }
+  .btn-nav:disabled { opacity: 0.3; cursor: default; }
+  .btn-nav.primary { background: #1a3a5c; color: white; border-color: #1a3a5c; }
+  .btn-nav.primary:hover { background: #2a5a8c; }
+
+  /* RESULTS */
+  .result-card { background: white; border-radius: 14px; padding: 32px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); text-align: center; }
+  .result-score { font-size: 56px; font-weight: 800; color: #1a3a5c; line-height: 1; }
+  .result-label { font-size: 16px; color: #666; margin: 8px 0 24px; }
+  .result-pct { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+  .result-msg { font-size: 15px; color: #555; margin-bottom: 28px; }
+  .result-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .btn-result { border: none; border-radius: 10px; padding: 12px 26px; font-size: 14px; font-weight: 700; cursor: pointer; transition: background 0.2s; }
+  .btn-result.primary { background: #1a3a5c; color: white; }
+  .btn-result.primary:hover { background: #2a5a8c; }
+  .btn-result.secondary { background: #e8edf2; color: #1a3a5c; }
+  .btn-result.secondary:hover { background: #d0d8e4; }
+
+  @media (max-width: 500px) {
+    .question-card { padding: 16px; }
+    .opt { padding: 10px 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>📚 Quiz Pedagogia Sperimentale</h1>
+  <span id="header-info">Seleziona un quiz</span>
+</header>
+<div class="container">
+
+  <!-- HOME -->
+  <div id="home">
+    <div class="home-card">
+      <h2>Pedagogia Sperimentale — Banca Domande</h2>
+      <p>Scegli un quiz da 50 domande oppure avvia una sessione casuale.<br>Le domande vengono mescolate ad ogni avvio.</p>
+      <div class="stats-row">
+        <div class="stat-box"><div class="num" id="tot-dom">—</div><div class="lbl">Domande totali</div></div>
+        <div class="stat-box"><div class="num" id="tot-quiz">—</div><div class="lbl">Quiz disponibili</div></div>
+      </div>
+      <div class="quiz-list" id="quiz-list"></div>
+      <button class="btn-random" onclick="startRandom()">🎲 Quiz casuale (50 domande)</button>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="quiz-wrap" id="quiz-wrap">
+    <div class="quiz-header">
+      <div class="quiz-meta">
+        <span class="quiz-name" id="quiz-title"></span>
+        <span class="quiz-score" id="quiz-score-top"></span>
+      </div>
+      <div class="progress-bg"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div class="question-card">
+      <div class="q-num" id="q-num"></div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="options"></div>
+      <div id="feedback"></div>
+    </div>
+    <div class="nav-row">
+      <button class="btn-nav" id="btn-prev" onclick="navigate(-1)">← Precedente</button>
+      <button class="btn-nav" id="btn-home" onclick="goHome()">🏠 Home</button>
+      <button class="btn-nav primary" id="btn-next" onclick="navigate(1)" disabled>Successiva →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results" style="display:none">
+    <div class="result-card">
+      <div class="result-score" id="res-score"></div>
+      <div class="result-label">risposte corrette</div>
+      <div class="result-pct" id="res-pct"></div>
+      <div class="result-msg" id="res-msg"></div>
+      <div class="result-btns">
+        <button class="btn-result primary" onclick="restartQuiz()">🔄 Riprova</button>
+        <button class="btn-result secondary" onclick="goHome()">🏠 Home</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+const ALL_QUESTIONS = [
+  { q:"Cosa significa il termine pedagogia?", a:"indichiamo la disciplina che studia i principi filosofici, morali e politici che guidano l'educazione", d:["indichiamo un universo complesso di azioni, che hanno la finalità di aiutare bambini e adolescenti nel processo di crescita","tutte le risposte sono corrette","indichiamo la disciplina che studia i principi psicologici che guidano lo sviluppo e la crescita nel bambino"] },
+  { q:"Cosa significa il termine educazione?", a:"indichiamo un universo complesso di azioni, che hanno la finalità di aiutare bambini e adolescenti nel processo di crescita cognitiva relazionale richiesto dal contesto sociale in cui vivono.", d:["nessuna di queste","indichiamo la disciplina che studia i principi filosofici, morali e politici che guidano l'educazione","indichiamo il settore specifico degli studi pedagogici interessato all'analisi delle azioni educative attraverso il metodo sperimentale."] },
+  { q:"Dove si sviluppa per prima la pedagogia sperimentale?", a:"Europa", d:["Africa","Asia","America"] },
+  { q:"Quale corrente filosofica ha influenzato e contribuito allo sviluppo della pedagogia sperimentale?", a:"Positivismo", d:["Illuminismo","Romanticismo","Darwinismo"] },
+  { q:"Cosa significa il termine pedagogia sperimentale?", a:"indichiamo il settore specifico degli studi pedagogici interessato all'analisi delle azioni educative attraverso il metodo sperimentale.", d:["indichiamo il settore specifico degli studi pedagogici interessato alla collaborazione con la ricerca scientifica","indichiamo il settore specifico degli studi filosofici che interessato l'analisi delle azioni educative attraverso la fusione con la scienza","tutte le risposte sono corrette"] },
+  { q:"Quante fasi si sono susseguite per lo sviluppo e affermazione della pedagogia sperimentale?", a:"3", d:["4","2","5"] },
+  { q:"In quale fase di sviluppo storico della pedagogia sperimentale vi fu la nascita dei primi laboratori psicologici?", a:"Nella prima fase", d:["Nella terza","nessuna di queste","nella seconda fase"] },
+  { q:"Durante la seconda fase di sviluppo della pedagogia sperimentale nacquero nuove esigenze educative, quali?", a:"Sviluppo di concetti filosofici e pragmatici", d:["Formazione del soldato","Scolarizzazione di massa e sviluppo di competenze più tecniche","Formazione civile e militare"] },
+  { q:"Cosa si intende con il termine pilotaggio?", a:"si intende l'analisi statistica, dunque quantitativa, dei comportamenti umani in una data società", d:["tutte le risposte sono corrette","si intende l'osservazione delle caratteristiche di un sistema, per esempio quello scolastico","si intende l'analisi statistica, dunque quantitativa, delle caratteristiche di un sistema"] },
+  { q:"Che cosa sono gli indicatori?", a:"Gli indicatori sono elementi descrittivi del sistema - accorpati e quantificati - che forniscono un indice di qualità", d:["Gli indicatori sono elementi descrittivi del sistema, delle problematiche esistenti indicandone punti di debolezza","Gli indicatori sono elementi teorici del sistema che forniscono le linee guida nell'osservazione","nessuna di queste"] },
+  { q:"Chi si occupa di pilotaggio?", a:"E' affidato ad appositi enti di ricerca nazionali", d:["E' affidato a Ricercatori universitari","E' affidato ai pedagogisti","E' affidato agli insegnanti"] },
+  { q:"Secondo De Landsheere, il pilotaggio è costituito da tre elementi, quali?", a:"raccolta delle informazioni, la valutazione delle informazioni e traduzione in azioni istituzionali", d:["nessuna di queste","raccolta dei dati, la valutazione dei dati e traduzione in strategie comportamentali per il cambiamento","raccolta delle informazioni, la valutazione delle informazioni e creazioni di grafici con curva di sviluppo"] },
+  { q:"Che cos'è L'IEA?", a:"è un istituto internazionale, con sede a Stoccolma, interessato a ricerche quantitative (surveys) nel settore dell'educazione", d:["è un istituto internazionale, con sede a Londra, per lo sviluppo di ricerca nelle scienze sociali","tutte le risposte sono corrette","è un istituto internazionale, con sede a Stoccolma, interessato a ricerche quantitative (surveys) nel settore dello sviluppo cognitivo dei bambini"] },
+  { q:"Cosa s'intende con la parola Ricerca?", a:"un processo di acquisizione della conoscenza di tipo scientifico, basato su ipotesi da confermare o disconfermare in base a fatti o documenti", d:["tutte le risposte sono corrette","un processo di acquisizione di competenze di tipo scientifico, basato su ipotesi dimostrazione e tesi da confermare o disconfermare in base a fatti o documenti","un processo di acquisizione della conoscenza di tipo scientifico, basato sull'osservazione dei fatti in contesti di vita reale"] },
+  { q:"Il codice deontologico della ricerca educativa prevede dei limiti, quali?", a:"il lavoro scientifico della ricerca deve avere finalità positive per gli allievi e per gli insegnanti coinvolti, non provocare situazioni che abbiano effetti negativi; inoltre la ricerca è legato al contesto all'interno del quale avviene", d:["Nessuna di queste risposte","il lavoro scientifico della ricerca dei creare dei cambiamenti evidenti, nel contesto reale di ricerca azione, e nelle istituzioni","il lavoro scientifico durante una ricerca deve provocare situazioni che abbiano effetti problematici per valutare il cambiamento dato dalla ricerca; inoltre la ricerca è legata al contesto all'interno del quale avviene"] },
+  { q:"Quali sono le finalità caratterizzanti della ricerca?", a:"spiegazione scientificamente controllata e proposta di un modo di operare", d:["quella della spiegazione osservabile e controllata","quella della spiegazione scientificamente controllata e quella della proposta di un cambiamento","quella della spiegazione scientificamente controllata e quella della proposta facilmente osservabile"] },
+  { q:"Il termine Ricerca per la scuola indica?", a:"la possibilità di una richiesta specifica da parte di scuole e docenti di approfondire un determinato tema", d:["la capacità conoscere un fenomeno per affrontarlo nel modo migliore","la possibilità di una richiesta specifica da parte di scuole e docenti di osservare un fenomeno per controllarlo nel modo migliore","la capacità di trovare delle nuove metodologie applicabili a scuola"] },
+  { q:"In ambito sociale la ricerca azione:", a:"La ricerca azione, a differenza di quella sperimentale o di quella basata sull'inchiesta orientate alla conoscenza, nasce da una questione epistemica, e non da un problema socio-educativo avvertito come rilevante da una comunità educativa", d:["La ricerca azione non nasce da una questione epistemica, ma da un problema teorico non dimostrabile","La ricerca azione non nasce da una questione epistemica, ma da un problema socio-educativo avvertito come rilevante da una comunità educativa","La ricerca azione, a differenza di quella sperimentale o di quella basata sull'inchiesta orientate alla conoscenza, non nasce da una questione socio-educativo"] },
+  { q:"Chi elenca le 7 caratteristiche della ricerca-azione?", a:"Pourtois", d:["Gardner","Montessori","Dewey"] },
+  { q:"La ricerca osservativa non interviene sulla situazione educativa e non va a modificare sostanzialmente l'attività formativa. Quale completamento è corretto?", a:"Non interviene……non va a modificare", d:["Nessuna delle risposte","Osserva e descrive ….. È adibita a controllare","Interviene… Va a modificare"] },
+  { q:"La ricerca osservativa «osserva»:", a:"le procedure, il setting e gli strumenti con cui annotare ciò che si sta osservando", d:["le procedure, il setting e gli ambienti","la letteratura, le procedure e gli strumenti con cui annotare ciò che si sta osservando","la letteratura, il setting e gli strumenti con cui misurare ciò che si sta osservando"] },
+  { q:"Quante sono le fasi della ricerca osservativa?", a:"3", d:["7","2","5"] },
+  { q:"Quali sono le fasi della ricerca osservativa?", a:"Fase della focalizzazione; Fase della raccolta dei dati; Fase dell'analisi dei materiali", d:["Fase della progettazione; Fase della scelta degli strumenti; Fase dell'analisi dei risultati","Fase della osservazione; Fase della progettazione; Fase dell'analisi dei dati","Fase della focalizzazione; Fase della raccolta campione; Fase dell'analisi dei materiali"] },
+  { q:"La fase della focalizzazione permette:", a:"individuare l'oggetto di ricerca", d:["Individuare i materiali di ricerca","Di analizzare","Di progettare"] },
+  { q:"Nel rispetto delle priorità del segmento scolastico in cui si fa ricerca è necessario:", a:"che il ricercatore negozi fra le sue idee e le reali esigenze degli allievi in cui si troverà a lavorare, senza modificare l'organizzazione in cui lavora", d:["che il ricercatore negozi fra le sue idee e le reali esigenze dell'organizzazione in cui si troverà a lavorare, e non può apportare delle innovazioni","Nessuna di queste","che il ricercatore negozi fra le sue idee e le reali esigenze dell'organizzazione in cui si troverà a lavorare e in cui può anche apportare delle innovazioni"] },
+  { q:"Perché gli insegnanti rappresentano un limite nella ricerca educativa?", a:"Perché potrebbero interferire nella ricerca in quanto coinvolti emotivamente", d:["Perché occorrerebbe formare gli insegnanti rispetto al lavoro di ricerca che si intende fare, sostituendo i normali docenti con persone estraneo alla scuola","Nessuna di queste","Perché gli insegnanti devono fare solo gli insegnanti e non i ricercatori"] },
+  { q:"Quali fra questi rientra tra gli strumenti della ricerca azione?", a:"check list", d:["Videolezioni","diagramma a grappolo","Ascolto attivo"] },
+  { q:"Le tecniche di osservazione sono:", a:"l'osservazione sistematica e l'osservazione di natura esperienziale o indiretta", d:["l'osservazione diretta e sistematica","l'osservazione strutturata e l'osservazione di natura esperienziale o indiretta","Nessuna di queste"] },
+  { q:"La conoscenza tacita di cui parla Polanyi, spiega che:", a:"noi possiamo conoscere ben più di ciò che col nostro linguaggio riusciamo a dire", d:["noi spesso conosciamo ma teniamo per noi tacitamente queste conoscenze","Nessuna di queste","noi non possiamo conoscere oltre ciò che col nostro linguaggio riusciamo a dire"] },
+  { q:"Che cosa intendiamo con l'espressione 'metodologia della ricerca'?", a:"Intendiamo il modello operativo della ricerca, che comporta lo svolgersi di determinate operazioni, in un certo ordine, logico e cronologico, e l'utilizzo di strumenti di rilevazione dei dati oltre che di strumenti per l'analisi statistica", d:["Intendiamo il modello operativo della ricerca, che comporta lo svolgersi di determinate operazioni, secondo un preciso arco temporale","Tutte le risposte sono corrette","Intendiamo la struttura teorica della ricerca, che comporta lo svolgersi di determinate operazioni, in un certo ordine, logico e cronologico, e l'utilizzo di strumenti di rilevazione dei dati"] },
+  { q:"Chi è stato il primo autore a parlare di logica del modello della ricerca?", a:"Montessori", d:["Pourtois","Bruner","Dewey"] },
+  { q:"Nell'unicità del fatto educativo:", a:"tutti sappiamo che le vicende umane, in generale, non si ripetono", d:["Nessuno è a conoscenza che le vicende umane, in generale, non si ripetono","tutti sappiamo che le vicende umane, in generale, si ripetono","Gli insegnanti sanno che le vicende umane, in generale, non si ripetono"] },
+  { q:"Quanti tipi di ricerca esistono?", a:"2", d:["5","4","3"] },
+  { q:"La sesta e ultima fase elaborata da Dewey è:", a:"elaborazione critica dei dati", d:["l'analisi statistica dei dati","Formulazione delle ipotesi","l'identificazione del tema"] },
+  { q:"Secondo Dewey i momenti della ricerca sono: le condizioni antecedenti all'indagine, ……, la definizione di un problema, ……, il ragionamento, il carattere operazionale di fatti e significazioni. Quale completamento è corretto?", a:"la situazione indeterminata, la determinazione di un problema-soluzione", d:["la situazione determinata, l'indeterminazione di un problema-soluzione","la situazione indeterminata, la determinazione di una causa","la situazione determinata, la determinazione di un cambiamento"] },
+  { q:"I passaggi della ricerca educativa secondo Dewey sono:", a:"7", d:["6","4","3"] },
+  { q:"La seconda fase elaborata da Dewey è:", a:"formulazione delle ipotesi", d:["Programmazione","Osservazione","Elaborazione dei dati"] },
+  { q:"Quante tipologie di ricerca sperimentale esistono?", a:"2", d:["5","3","4"] },
+  { q:"La ricerca valutativa valuta:", a:"l'oggetto di indagine, per poi intervenire e migliorare la situazione di partenza, attraverso diversi possibili metodi e strumenti", d:["Nessuna di queste","l'oggetto di indagine, per poi intervenire e migliorare la situazione di partenza, attraverso un unico metodo e strumento quello della valutazione","I ricercatori dell'indagine, per poi intervenire e migliorare la formazione di partenza, attraverso diversi possibili metodi e strumenti"] },
+  { q:"Quanti sono gli strumenti usati dalla ricerca osservativa?", a:"5", d:["4","3","7"] },
+  { q:"Cosa si intende con il termine ricerca-azione?", a:"indica quell'intervento attuato da operatori in collaborazione con i ricercatori per la progettazione, realizzazione e monitoraggio del processo e degli esiti", d:["indica quell'intervento attuato dai ricercatori per la progettazione, realizzazione e monitoraggio del processo e degli esiti","indica quell'intervento attuato dagli operatori per la progettazione, realizzazione e monitoraggio del processo e degli esiti","Nessuna di queste"] },
+  { q:"Che cos'è la variabile?", a:"è una quantità o qualità suscettibile di fluttuazioni, una grandezza la quale può assumere valori numerici o livelli diversi nell'ambito della ricerca o della sperimentazione", d:["Non è una quantità o qualità suscettibile di fluttuazioni, né una grandezza la quale può assumere valori numerici o livelli diversi nell'ambito della ricerca o della sperimentazione","è una quantità, ma non una grandezza la quale può assumere valori numerici o livelli diversi nell'ambito della ricerca o della sperimentazione","È una grandezza la quale può assumere valori numerici o livelli assoluti nell'ambito della ricerca o della sperimentazione"] },
+  { q:"Una delle finalità della ricerca quantitativa è:", a:"generalizzazione dei risultati", d:["Osservazione dell'evento","Tutte le risposte","Misurazione dei dati"] },
+  { q:"Che cos'è l'esperimento?", a:"è una modifica intenzionale di una situazione da parte del ricercatore", d:["è una modifica speciale di una situazione da parte del ricercatore","è una modifica non-intenzionale di una situazione da parte del ricercatore","è una modifica di una situazione da parte del ricercatore"] },
+  { q:"L'osservazione partecipante è una metodologia:", a:"Poco attendibile perché interpretativa", d:["Poco usata perché rigida","Nessuna di queste","Attendibile e oggettiva"] },
+  { q:"Qual è la caratteristica principale dell'osservazione partecipante?", a:"l'osservatore è direttamente coinvolto nella situazione di studio", d:["l'osservatore coinvolto nella situazione di studio è solo un elemento interferente al test di studio","l'osservatore coinvolto, effettua le riprese nella situazione di studio","l'osservatore non è direttamente coinvolto nella situazione di studio"] },
+  { q:"L'osservazione sistematica si differenzia dalla naturale perché:", a:"Nessuna di queste", d:["è specifica, si serve di strumenti, produce documentazione e dati; è organizzata, è oggettiva","è specifica, si serve di strumenti, produce documentazione e dati; non è organizzata, non è oggettiva","nessuna delle precedenti"] },
+  { q:"Descrivi la check-list:", a:"elenchi composti da una serie domande da effettuare della situazione che l'osservatore è chiamato a fotografare", d:["elenchi composti da una serie di descrizioni della situazione che l'osservatore è chiamato a fotografare","Tutte le risposte sono corrette","elenchi composti da una serie di descrizioni della situazione che l'osservatore è chiamato a descrivere e interpretare"] },
+  { q:"Le check-list sono:", a:"Strumento scritto", d:["Nessuna di queste","Strumento tecnologico","Strumento orale"] },
+  { q:"L'obiettivo di Thurstone è quello di:", a:"misurare l'atteggiamento", d:["Trovare la causa di un comportamento","prevedere il comportamento","Nessuna di queste"] },
+  { q:"La Scala di Thurston è:", a:"Una scala descrittiva", d:["Una scala auto-descrittiva","Uno strumento osservativo","Nessuna di queste"] },
+  { q:"Quanti tipi di scale esistono?", a:"2", d:["4","5","3"] },
+  { q:"Quante variabili esistono nell'ambito della valutazione?", a:"3", d:["2","5","4"] },
+  { q:"Cosa sono le scale iconiche?", a:"Sono scale grafiche con semplici simboli che esprimono il diverso grado di valutazione", d:["Sono scale di valutazione basati su codici universali","Sono scale usate solo con la gente che ha una diversa lingua","Nessuna di queste"] },
+  { q:"Chi elaborò il differenziale semantico?", a:"Osgood", d:["Thurstone","Guttman","Tutti gli studiosi lavoravano in team"] },
+  { q:"Charles E. Osgood utilizza il differenziale semantico, per:", a:"misurare il significato 'affettivo' di stimoli o concetti", d:["Misurare i rapporti interpersonali nella società","misurare il rendimento degli allievi","Nessuna di queste"] },
+  { q:"Gli strumenti che consentono di registrare, in tempo reale, il succedersi degli avvenimenti in base alla categoria prevalente al momento sono:", a:"Sistemi di categoria", d:["Variabili dipendenti","Nessuna di queste","Stili motivazionali"] },
+  { q:"Gli item della scala di Guttman hanno una presenza cumulativa che consente di misurare:", a:"L'intensità della caratteristica in oggetto", d:["L'Irt della caratteristica in oggetto","La frequenza della caratteristica in oggetto","La durata della caratteristica in oggetto"] },
+  { q:"Le scale di Guttman presuppongono una caratteristica, quale?", a:"Ordinalità", d:["Casualità","strutturazione","Nessuna di queste"] },
+  { q:"Quante funzioni vengono individuate da De Landsheere nella valutazione degli insegnanti?", a:"9", d:["2","3","4"] },
+  { q:"Gli items dei test sociometrici possono essere:", a:"Aperti o chiusi", d:["Aperti, chiusi, argomentativi","Tutte le risposte sono corrette","Trattazione sintetica"] },
+  { q:"Nel test di profitto, qual è la prestazione richiesta?", a:"Conoscenze acquisite", d:["Nessuna di queste","Mentale","Psicomotorio"] },
+  { q:"L'analisi svolta dal test sociometrico è fissa o mutevole nel tempo con le giuste strategie?", a:"Mutevole nel tempo", d:["Nessuna di questa","Rigida e fissa","Assolutamente universale"] },
+  { q:"Cosa misura il test sociometrico?", a:"la dinamica sociale dell'intero gruppo-classe", d:["La comunicazione dell'intero gruppo-classe","Le competenze acquisite dell'intero gruppo-classe","Tutte le risposte sono corrette"] },
+  { q:"Nel test di abilità intellettuali, qual è la prestazione richiesta?", a:"Mentale", d:["Psicomotorio","Nessuna di queste","Conoscenze acquisite"] },
+  { q:"Che cos'è il test di profitto?", a:"è uno strumento scritto che permette di misurare le conoscenze acquisite dagli allievi in un dato campo disciplinare", d:["è uno strumento scritto al computer che permette di misurare e autovalutare le conoscenze acquisite dagli allievi in un dato campo disciplinare","è uno strumento scritto e orale che permette di misurare le conoscenze acquisite dagli allievi in un dato campo disciplinare","Tutte le risposte sono corrette"] },
+  { q:"I test di profitto possono essere di due tipologie:", a:"Standardizzati e artigianali", d:["Tutte le risposte sono corrette","Standardizzati e ministeriali","Carta e penna e orali"] },
+  { q:"Quanti tipi di intervista conosciamo?", a:"3", d:["4","2","5"] },
+  { q:"La conversazione durante la quale l'intervistatore propone una serie di domande a soggetti scelti in base a determinate caratteristiche, è chiamata:", a:"Intervista", d:["IRT","Scala di osgood","Questionario"] },
+  { q:"L'intervista è uno strumento:", a:"È uno strumento molto strutturato che prevede grande professionalità", d:["Tutte le risposte sono corrette","Molto difficile","Di facile fruizione"] },
+  { q:"L'intervista che prevede un nucleo fisso di domande e uno sviluppo di domande diverse per ogni intervistato, si chiama:", a:"Semi-strutturata", d:["Strutturata","In profondità","Nessuna di queste"] },
+  { q:"L'intervista in cui l'intervistatore raccoglie informazioni su un determinato argomento su un nucleo di domande fisse, viene chiamata:", a:"In profondità", d:["Strutturata","Nessuna di queste","Semi-strutturata"] },
+  { q:"Cosa accomuna i diversi stili di motivazione?", a:"senso di controllo personale, possibilità di soddisfare bisogni innati", d:["Senso di controllo di bisogno innati, soddisfare bisogni personali","Curiosità ad apprendere e piacere all'apprendimento","Volontà e curiosità ad apprendere"] },
+  { q:"Quanti stili di motivazione conosciamo?", a:"3", d:["4","2","5"] },
+  { q:"Cosa si intende per controllo personale?", a:"possibilità di sentirsi artefici dei propri risultati", d:["Nessuna di queste","possibilità di sentirsi soggetto passivo nei propri risultati","Possibilità di fare ciò che si desidera"] },
+  { q:"Un soggetto indipendente, partecipe, attivo e flessibile nell'uso di differenti strategie con un buon controllo metacognitivo, è un soggetto?", a:"Autoregolato", d:["pessimista","Volontario","Nessuna di queste"] },
+  { q:"Il soggetto autoregolato che strategie sviluppa?", a:"elaborare, parafrasare, riassumere, prendere appunti, fare domande", d:["curiosità, l'interesse, il desiderio di sfida, fare domande, progettare, riassumere","curiosità, l'interesse, il desiderio di sfida, la tendenza al successo, la possibilità di vivere emozioni positive","Nessuna di queste"] },
+  { q:"Lo stile di motivazione della volontà è rappresentato dal soggetto che:", a:"prova motivazione, entusiasmo per la possibilità di esercitare la padronanza, la curiosità, la motivazione alla riuscita, ma nel tempo può subire un calo motivazionale se non esercita strategie volitive", d:["Non prova motivazione, ne entusiasmo per la possibilità di esercitare la padronanza, la curiosità, la motivazione alla riuscita, e nel tempo subisce un calo motivazionale","prova motivazione, entusiasmo per la possibilità di esercitare la padronanza, la curiosità, la motivazione alla riuscita, ma nel tempo può subire un calo motivazionale se non adeguatamente ricompensato","Nessuna di queste"] },
+  { q:"Cosa si intende per soddisfare i bisogni innati?", a:"soddisfacimento di necessità insite nella natura umana", d:["soddisfacimento di necessità personali","Nessuna di queste","soddisfacimento di necessità insite negli esseri viventi"] },
+  { q:"Eronen, Nurmi e Salmela-Aro hanno individuato quattro stili che si differenziano per le capacità di pianificazione, e per le emozioni positive e negative, quali:", a:"Ottimista, difensivo-pessimistico, self-handicapping, impulsivo", d:["Positivo, negativo, neutrale, superficiale","Tutte le risposte sono corrette","Ottimista, depresso, negativo, self-handicapping"] },
+  { q:"Colui che possiede uno stile di motivazione, caratterizzato da più emozioni positive che negative, da buone capacità organizzative e da una concentrazione focalizzata sulle modalità e sulle strategie più efficaci per affrontare il compito, piuttosto che sui risultati, possiede uno stile:", a:"Ottimistico", d:["Depresso","self-handicapping","Impulsivo"] },
+  { q:"Colui che possiede uno stile caratterizzato dalla presenza di comportamenti irrilevanti per il compito, da poca pianificazione e concentrazione e da emozioni negative, ha uno stile:", a:"Impulsivo", d:["Ottimista","difensivo-pessimistico","self-handicapping"] },
+  { q:"Colui che possiede uno stile che si caratterizza per la presenza di buone capacità di pianificazione, ma anche di emozioni negative o miste e tende ad avere aspettative di riuscita negative e a temere il fallimento, ha uno stile:", a:"difensivo-pessimistico", d:["self-handicapping","Ottimista","Impulsivo"] },
+  { q:"Colui che ha ridotta pianificazione e strategicità, con l'assenza di comportamenti irrilevanti, ha uno stile:", a:"self-handicapping", d:["Ottimista","Difensivo-pessimista","Impulsivo"] },
+  { q:"Gli stili di demotivazione sono caratterizzati da:", a:"insufficiente o inadeguata adozione di strategie di apprendimento, convinzioni e attese negative, aspetti negativi legati all'ambiente", d:["Nessuna di queste","insufficiente o inadeguata adozione di strategie di ascolto, convinzioni personali disattese, aspetti negativi legati all'ambiente","insufficiente o inadeguata adozione di strategie empatiche, convinzioni e attese negative, aspetti negativi legati ai rapporti interpersonali nell'ambiente di apprendimento"] },
+  { q:"Situazioni in cui c'è assenza di motivazione, in cui l'attenzione, l'impegno o la ricerca di strategie non sono diretti ad alcun tipo di obiettivo portano alla:", a:"Assenza di motivazione", d:["Demotivazione","Depressione","Nessuna di queste"] },
+  { q:"Cosa manca nella ricerca qualitativa rispetto alla ricerca quantitativa?", a:"misurazione degli effetti di una o più variabili, l'analisi statistica dei risultati, l'individuazione del gruppo sperimentale e di controllo e il campionamento", d:["misurazione degli effetti di una o più variabili, l'analisi statistica dei risultati","nessuna di queste","misurazione degli effetti di una o più variabili, il campionamento"] },
+  { q:"Qual è la caratteristica principale della ricerca-azione?", a:"è quella di prevedere la presenza e il coinvolgimento del ricercatore nelle fasi della ricerca e nella soluzione dei problemi concreti che il singolo gruppo di docenti e lo educatori pone.", d:["è quella di prevedere la presenza e il coinvolgimento del ricercatore nelle fasi della ricerca","è quella di prevedere la presenza e il coinvolgimento del ricercatore nelle fasi della ricerca e nella valutazione dei problemi concreti che il singolo gruppo di docenti e lo educatori pone.","nessuna di queste"] },
+  { q:"Cosa pensa Stake in merito alla comunicazione?", a:"la comunicazione è lo strumento migliore nella ricerca qualitativa", d:["la comunicazione è valida solo se supportata dai mass media","la comunicazione non è uno strumento valido","nessuna di queste"] },
+  { q:"Cosa usa la ricerca qualitativa come strumenti per raccogliere informazioni?", a:"interviste di vario tipo, momenti di osservazione partecipante e documentazione scritta, prodotta sia dai soggetti interessati che da altri", d:["interviste di vario tipo, momenti di osservazione, questionari","tutte le risposte sono corrette","solo le interviste dirette"] },
+  { q:"Il ricercatore, come raccoglie le informazioni?", a:"compila il diario dell'esperienza di osservazione sul campo, compilato di giorno in giorno in modo dettagliato", d:["effettua delle interviste sul campo","compila il diario dell'esperienza di osservazione sul campo, compilato ogni fine settimana a fine lavori","lavora in un ambiente videosorvegliato e prende tutte le informazioni dalle registrazioni"] },
+  { q:"Che cos'è lo studio del caso all'interno del contesto scuola?", a:"Lo studio di caso è una vera e propria fotografia ragionata del modello organizzativo e sociorelazionale del singolo contesto.", d:["Lo studio di caso è uno studio sulle problematiche inerenti il modello organizzativo e sociorelazionale del singolo contesto.","tutte le risposte sono corrette","Lo studio di caso è un'analisi condotta sui rapporti sociorelazionale del singolo contesto."] },
+  { q:"Cosa si intende per case-studies?", a:"è quell'analisi, di tipo etnografico e antropologico, che ci restituisce la fotografia di una scuola, di un gruppo di insegnanti, di una classe scolastica", d:["tutte le risposte sono corrette","è quell'analisi, di tipo etnografico e antropologico, che ci restituisce la fotografia di un problema affrontato","è quell'analisi, di tipo etnografico e antropologico, che ci restituisce informazioni circa il sistema osservato"] },
+  { q:"Che cosa pensa Stake in merito alla scuola come istituzione?", a:"che è poco conosciuta come istituzione da chi non vi lavora; dunque spesso, per poter avere finanziamenti, deve farsi conoscere all'esterno", d:["che è molto conosciuta come istituzione anche da chi non vi lavora;","che ha un ottimo canale comunicativo che la rende nota a tutti","che non ha bisogno di farsi conoscere in quanto è la seconda agenzia sociale dopo la famiglia"] },
+  { q:"Chi fu il sostenitore più convinto dell'utilità e del valore dello studio di caso?", a:"Stake", d:["Rousseau","Dewey","Piaget"] },
+  { q:"Quanti tipi di apprendimento esistono?", a:"4", d:["3","2","5"] },
+  { q:"In merito all'esempio sulla robotica a scuola, quali sono le variabili dipendenti?", a:"Le variabili dipendenti nell'esperimento che stiamo illustrando sono le abilità cognitive di base, l'autostima, la meta cognizione, la motivazione, il disagio, il rischio di dispersione", d:["nessuna di queste","Le variabili dipendenti nell'esperimento che stiamo illustrando sono le abilità cognitive di base, l'empatia e il lavoro in team","Le variabili dipendenti nell'esperimento che stiamo illustrando sono le abilità cognitive di base, l'autostima, la memoria"] },
+  { q:"Perché lo studio di lego dacta è stato molto importante ed apre le porte ad altri ricercatori?", a:"perché variare i dispositivi sperimentali può far aumentare la motivazione all'apprendimento", d:["nessuna di queste","perché è un dispositivo molto diffuso e conosciuto a scuola","perché serve a motivare gli insegnanti a cambiare dispositivo"] },
+  { q:"Cosa è capace di rilevare il dispositivo sperimentale?", a:"il contesto", d:["gli intervistatori","il campione","nessuna di queste"] },
+  { q:"Da cosa nasce una ricerca sperimentale?", a:"nasce da una sospensione del giudizio e cerca di trovare riscontri oggettivi di conferma/disconferma dell'ipotesi iniziale", d:["nasce da una sospensione del giudizio degli insegnanti","nasce da un'assenza di giudizio verso il campione","tutte le risposte sono corrette"] },
+  { q:"A cosa serve il dispositivo sperimentale?", a:"per verificare l'ipotesi", d:["ad avviare una ricerca","nessuna di queste","a inserire delle variabili dipendenti"] },
+  { q:"Se una ricerca viene svolta in classe, a chi affidiamo il progetto?", a:"insegnanti", d:["dirigente scolastico","alunni","ricercatori"] },
+  { q:"Cosa si intende con FSE?", a:"Fondi Sociali europei", d:["federazione scolastica estera","ricercatore scienze sociali","nessuna di queste"] },
+  { q:"Chi è il progettista?", a:"un esperto di progetti del Fondo sociale europeo (FSE).", d:["il dirigente scolastico","un ingegnere","un collaudatore"] },
+  { q:"Chi è l'esperto in FSE?", a:"il progettista", d:["il ricercatore","l'insegnante","il dirigente scolastico"] },
+  { q:"Chi sono i diretti responsabili del progetto di istituto?", a:"insegnanti e dirigente scolastico", d:["il dirigente scolastico","gli alunni","il progettista"] },
+  { q:"Quali sono spesso termini e i ruoli usati erroneamente nel linguaggio comune?", a:"ricercatore/progettista", d:["insegnante/ricercatore","dirigente scolastico/insegnante","collaboratore/ricercatore"] },
+  { q:"Cosa sono le risorse immateriali?", a:"sono quelle competenze relazionali che in particolare dirigenti ed esperti dovrebbero possedere in maniera spiccata", d:["nessuna di queste","sono risorse utopiche e ideali","sono idee innovative che i dirigenti attuano nel pieno dell'autonomia scolastica"] },
+  { q:"In cosa consiste il rapporto fra ricercatori e insegnanti?", a:"nasce quando sono entrambi impegnati in indagini empiriche, cioè sul campo, nel caso in cui il progetto di ricerca sia stato messo a punto da uno staff esterno alla scuola", d:["nasce quando entrambi sono in fase di progettazione a scuola","tutte le risposte sono corrette","nasce durante la valutazione delle risorse presenti per un dato progetto"] },
+  { q:"Essere sociorelazionali all'interno di un gruppo è:", a:"una competenza", d:["un difetto","un pregio","una sfumatura di carattere"] },
+  { q:"Perché è importante distinguere ruoli e funzioni?", a:"Solo in questo modo si può attuare la massima collaborazione fra i soggetti che partecipano alla realizzazione di un progetto", d:["perché ognuno ha una mansione e si deve limitare a fare solo quello","perché non bisogna scavalcare o invadere il campo di azione del collega superiore","nessuna di queste"] },
+  { q:"Che cosa s'intende per conclusion-oriented?", a:"ricerca orientata alla conoscenza", d:["orientamento nella ricerca","tutte le risposte sono corrette","formazione e orientamento alla ricerca azione"] },
+  { q:"Che cos'è IRRSAE?", a:"Istituti regionali di ricerca sperimentazione e aggiornamento educativi", d:["università dedite alla ricerca","istituti di formazione e ricerca","nessuna di queste"] },
+  { q:"Le università hanno una loro autonomia nella ricerca?", a:"si sempre", d:["si ma solo in collaborazione con le scuole","solo se concesse dal Miur","no mai"] },
+  { q:"Qual è a livello regionale il compito delle IRRE?", a:"Ha la funzione di decentrare su tutto il territorio attività culturali e di ricerca", d:["Ha la funzione di controllare nelle regioni le risorse stanziate","nessuna di queste","Ha la funzione di avviare ricerca azione solo per i progetti approvati dalla comunità europea"] },
+  { q:"Cosa misura il test sociometrico? (versione alternativa)", a:"fotografa la realtà sociale della classe", d:["fotografa la comunicazione in classe","fotografa i rapporti scuola famiglia","fotografa il legame tra docente/discente"] },
+  { q:"L'osservazione ha acquisito maggior spazio e interesse in campo educativo e scolastico, perché?", a:"perché la padronanza delle tecniche osservative permette di avvicinare l'educatore/insegnante ai procedimenti tipici della ricerca scientifica", d:["nessuna di queste","perché la padronanza delle tecniche osservative permette di avvicinare i dirigenti scolastici a un modello di scuola scientifica","perché la padronanza delle tecniche osservative permette di analizzare il comportamento dei bambini"] },
+  { q:"Che cos'è il pilotaggio? (versione alternativa)", a:"è una tecnica, un sistema di raccolta dati con un procedimento applicato sistematicamente per ottenere un determinato risultato", d:["è la gestione dei progetti, mediante il quale si valutano le risorse a disposizione","nessuna di queste","è una tecnica di guida e gestione del lavoro in team"] },
+  { q:"Perché le norme e gli standard dovrebbero sempre costituire oggetto di una negoziazione sociale?", a:"tutte le risposte sono corrette", d:["perché le norme e gli standard devono adattarsi alle scelte educative","perché le norme e gli standard possono essere riduttivi e frenare l'innovazione","perché le norme e gli standard non occorrono in campo educativo"] },
+  { q:"La pratica osservativa rende gli educatori/insegnanti:", a:"consapevoli dell'importanza di un atteggiamento di partecipazione attenta non invasiva, oltre a quella di guida e direzione dell'attività del corso", d:["consapevole dell'importanza di un atteggiamento di partecipazione attenta alla formazione","consapevoli dell'importanza di un atteggiamento di osservazione dei bambini","nessuna di queste"] },
+  { q:"Secondo Mary Northway a cosa serve la sociometria?", a:"è una tecnica per delineare le relazioni che si sono formate fra individui", d:["è una tecnica per delineare le comunicazioni che si sono formate fra individui","è una tecnica per delineare le reazioni tra individui","nessuna di queste"] },
+  { q:"I punteggi sociometrici a cosa sono utili?", a:"misurano il numero delle relazioni e non l'intensità", d:["nessuna di queste","misurano il numero dei comportamenti socialmente accettabili","misurano l'intensità e non il numero delle relazioni"] },
+  { q:"Durante un'intervista quali sono i ruoli di chi ne prende parte?", a:"nessuna di queste", d:["ha diritto solo chi prende la parola","l'intervistato ha tutti i diritti e l'intervistatore ha tutti i doveri","intervistato e intervistatore hanno gli stessi diritti e doveri"] },
+  { q:"Qual è il primo diritto dell'intervistato?", a:"diritto alla privacy", d:["diritto all'Ascolto","diritto alla trasparenza","tutte le risposte sono corrette"] },
+  { q:"Come deve essere un buon ascolto durante un'intervista o colloquio?", a:"Ascolto attivo", d:["Ascolto passivo","nessuna di queste","Ascolto senza interruzioni"] },
+  { q:"Chi è il fondatore della Psicologia sperimentale francese?", a:"Henri Piéron", d:["Rousseau","Piaget","Dewey"] },
+  { q:"Quando si sviluppa il cervello del bambino mediante una moltiplicazione di connessioni intercellulari tra neuroni?", a:"durante i primi sette-otto anni", d:["durante i primi tre-quattro anni","durante i sette-dieci anni","durante i primi 12 mesi di vita"] },
+  { q:"Perché l'uso dell'e-learning appare come una possibilità di risposta ai nuovi bisogni formativi?", a:"per superare il divario tra domanda e offerta, per consentire percorsi formativi personalizzati, per documentare adeguatamente le competenze comunque acquisite", d:["per superare il divario tra domanda e offerta e per documentare adeguatamente le competenze comunque acquisite","per consentire percorsi formativi personalizzati","per documentare adeguatamente le competenze acquisite"] },
+  { q:"Cos'è l'e-learning secondo Pollard e Hillage (2001)?", a:"come un modo per condividere l'expertise catturando, archiviando e organizzando la conoscenza e le esperienze dello staff, per renderlo disponibile agli altri membri dell'organizzazione", d:["nessuno di queste","come un modo per condividere l'expertise catturando le esperienze dello staff","come un modo per condividere la conoscenza e le esperienze dello staff, per renderlo disponibile agli altri membri dell'organizzazione"] },
+  { q:"Di cosa si occupò Henri Piéron presso l'università di Psicologia di Parigi?", a:"si occupò della psicologia dello sviluppo", d:["Si occupò della sociologia","nessuna di queste","Si occupò delle applicazioni sociali delle scienze umane"] },
+  { q:"Cosa significa educare?", a:"Trasmettere conoscenze, comportamenti, miti, credenze e modi di pensare tipici di una cultura", d:["Trasmettere solo conoscenze teoriche e scientifiche","Insegnare esclusivamente le regole di comportamento civile","Formare i giovani al lavoro e alla vita economica"] },
+  { q:"Chi introdusse l'uso della statistica come strumento di misurazione delle caratteristiche umane?", a:"Francis Galton", d:["Wilhelm Wundt","Alfred Binet","Ernst Meumann"] },
+  { q:"A quale studioso si deve la costruzione della scala per la misurazione dell'intelligenza?", a:"Alfred Binet", d:["Wilhelm Wundt","Francis Galton","Ernst Meumann"] },
+  { q:"Cosa caratterizza la seconda fase della pedagogia sperimentale?", a:"Lo sviluppo dell'industrializzazione e nuove esigenze di scolarizzazione", d:["La nascita dei laboratori psicologici in Europa","Il ritorno ai modelli educativi medievali","La diffusione della ricerca quantitativa negli USA"] },
+  { q:"Cosa si intende con il termine 'pilotaggio'? (domanda 136)", a:"L'analisi statistica quantitativa delle caratteristiche di un sistema, ad esempio quello scolastico", d:["Un metodo qualitativo per valutare gli insegnanti","Una tecnica di osservazione diretta in classe","Un modello di intervista semi-strutturata"] },
+  { q:"Quali sono le due grandi famiglie delle tecniche di osservazione?", a:"Osservazione sistematica con griglie e osservazione esperienziale/indiretta (intervista, questionario, diario)", d:["Osservazione diretta e indiretta tramite tecnologia","Osservazione quantitativa e osservazione filosofica","Osservazione in laboratorio e osservazione sul campo"] },
+  { q:"Qual è la prima fase della ricerca secondo Dewey?", a:"Individuare una situazione problematica", d:["Raccogliere dati statistici sul fenomeno","Formulare un'ipotesi di lavoro","Scegliere gli strumenti di misurazione"] },
+  { q:"Cosa distingue le variabili di processo da quelle di prodotto?", a:"Le variabili di processo si sviluppano durante l'osservazione; quelle di prodotto descrivono l'esito finale", d:["Le variabili di processo misurano i risultati finali, quelle di prodotto i comportamenti iniziali","Entrambe misurano esclusivamente gli apprendimenti cognitivi","Le variabili di prodotto riguardano solo le relazioni sociali"] },
+  { q:"Cosa distingue la ricerca sperimentale da quella osservativa?", a:"Nella ricerca sperimentale il ricercatore introduce nuove variabili; in quella osservativa no", d:["La ricerca osservativa utilizza strumenti scritti, quella sperimentale strumenti orali","La ricerca sperimentale analizza solo dati storici","La ricerca osservativa richiede sempre un gruppo di controllo"] },
+  { q:"Cosa misura il test sociometrico? (domanda 141)", a:"Le relazioni sociali all'interno del gruppo classe", d:["Le conoscenze disciplinari degli allievi","Il livello di intelligenza degli studenti","La motivazione intrinseca degli studenti"] },
+  { q:"Qual è la caratteristica principale della scala di Guttman?", a:"Presuppone ordinalità cumulativa: chi risponde positivamente a una domanda deve aver risposto positivamente anche alle precedenti", d:["Utilizza domande aperte a sviluppo narrativo","Si basa su risposte su scala da 1 a 5","Misura esclusivamente atteggiamenti emotivi"] },
+  { q:"Cosa caratterizza l'intervista semi-strutturata?", a:"Ha un nucleo fisso di domande e uno sviluppo variabile a seconda dell'intervistato", d:["Tutte le domande sono identiche per ogni intervistato","Non prevede domande prefissate","È somministrata esclusivamente per iscritto"] },
+  { q:"Quale stile di apprendimento è considerato più funzionale secondo il testo?", a:"Lo stile strategico, che attribuisce il successo all'impegno e mantiene buone aspettative anche dopo il fallimento", d:["Lo stile superficiale, basato sulla memorizzazione","Lo stile passivo, centrato sull'ascolto","Lo stile intuitivo, basato sull'improvvisazione"] },
+  { q:"Qual è la principale differenza tra la ricerca-azione e la ricerca sperimentale?", a:"La ricerca-azione nasce da un problema socio-educativo concreto, non da una questione epistemica", d:["La ricerca-azione usa solo metodi quantitativi","La ricerca sperimentale parte sempre da un problema pratico della comunità","La ricerca-azione non coinvolge insegnanti né educatori"] },
+  { q:"Chi sono i protagonisti di un progetto d'istituto?", a:"Studenti, insegnanti, dirigenti, genitori, comunità locale ed eventuali esperti esterni", d:["Solo gli insegnanti e i dirigenti scolastici","Esclusivamente gli studenti e i genitori","Solo gli esperti esterni e il Ministero dell'Istruzione"] },
+  { q:"Cosa si intende per 'ricerca per la scuola'?", a:"La possibilità per scuole e docenti di richiedere l'approfondimento di un tema specifico", d:["Una ricerca condotta esclusivamente da esperti universitari","Un'indagine statistica sui risultati scolastici nazionali","Un programma ministeriale di valutazione degli insegnanti"] },
+  { q:"Come viene definita l'opinione secondo Thurstone?", a:"La rappresentazione dell'atteggiamento di un soggetto", d:["Un insieme di pregiudizi inconsci del soggetto","Una misurazione oggettiva del comportamento osservato","Un dato statistico ricavato da questionari standardizzati"] },
+  { q:"Cosa caratterizza il test di profitto standardizzato rispetto a quello 'artigianale'?", a:"È sottoposto a una serie di analisi e verifiche che ne garantiscono la validità strumentale", d:["È usato solo dagli insegnanti per piccoli gruppi","Non richiede alcuna analisi preventiva","Viene somministrato esclusivamente in forma orale"] },
+  { q:"Qual è la differenza principale tra il questionario e l'intervista?", a:"Il questionario è scritto e funzionale per grandi gruppi; l'intervista è orale e basata su una conversazione", d:["Il questionario è sempre anonimo, l'intervista no","L'intervista misura solo opinioni, il questionario solo comportamenti","Il questionario richiede più tempo rispetto all'intervista"] }
+];
+
+const QUIZ_SIZE = 50;
+let currentQuiz = [], currentIdx = 0, answers = [], quizTitle = '', lastChunkIndex = -1;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildQuizList() {
+  document.getElementById('tot-dom').textContent = ALL_QUESTIONS.length;
+  const numQuiz = Math.ceil(ALL_QUESTIONS.length / QUIZ_SIZE);
+  document.getElementById('tot-quiz').textContent = numQuiz + ' fissi + casuale';
+  const list = document.getElementById('quiz-list');
+  list.innerHTML = '';
+  for (let i = 0; i < numQuiz; i++) {
+    const start = i * QUIZ_SIZE;
+    const end = Math.min((i + 1) * QUIZ_SIZE, ALL_QUESTIONS.length);
+    const btn = document.createElement('button');
+    btn.className = 'quiz-btn';
+    btn.innerHTML = `Quiz ${i + 1}<div class="sub">${end - start} domande (${start + 1}–${end})</div>`;
+    btn.onclick = () => startQuiz(i);
+    list.appendChild(btn);
+  }
+}
+
+function startQuiz(chunkIndex) {
+  lastChunkIndex = chunkIndex;
+  const start = chunkIndex * QUIZ_SIZE;
+  const end = Math.min((chunkIndex + 1) * QUIZ_SIZE, ALL_QUESTIONS.length);
+  const chunk = ALL_QUESTIONS.slice(start, end);
+  currentQuiz = chunk.map(q => {
+    const opts = shuffle([q.a, ...q.d]);
+    return { ...q, opts };
+  });
+  quizTitle = `Quiz ${chunkIndex + 1}`;
+  launchQuiz();
+}
+
+function startRandom() {
+  lastChunkIndex = -1;
+  const pool = shuffle(ALL_QUESTIONS).slice(0, QUIZ_SIZE);
+  currentQuiz = pool.map(q => {
+    const opts = shuffle([q.a, ...q.d]);
+    return { ...q, opts };
+  });
+  quizTitle = 'Quiz casuale';
+  launchQuiz();
+}
+
+function launchQuiz() {
+  currentIdx = 0;
+  answers = new Array(currentQuiz.length).fill(null);
+  document.getElementById('home').style.display = 'none';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('quiz-wrap').style.display = 'block';
+  document.getElementById('quiz-title').textContent = quizTitle;
+  document.getElementById('header-info').textContent = quizTitle;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = currentQuiz[currentIdx];
+  const total = currentQuiz.length;
+  const correct = answers.filter((a, i) => a === currentQuiz[i].a).length;
+
+  document.getElementById('q-num').textContent = `Domanda ${currentIdx + 1} di ${total}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('prog-fill').style.width = `${((currentIdx + 1) / total) * 100}%`;
+  document.getElementById('quiz-score-top').textContent = `${correct} corrette`;
+
+  const optEl = document.getElementById('options');
+  optEl.innerHTML = '';
+  const ans = answers[currentIdx];
+
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    if (ans !== null) {
+      btn.classList.add('disabled');
+      if (opt === q.a) btn.classList.add('correct');
+      else if (opt === ans) btn.classList.add('wrong');
+      else btn.classList.add('greyed');
+    }
+    btn.innerHTML = `<span class="opt-letter">${String.fromCharCode(65 + i)}</span><span class="opt-text">${opt}</span>`;
+    if (ans === null) btn.onclick = () => selectAnswer(opt);
+    optEl.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback');
+  if (ans !== null) {
+    if (ans === q.a) {
+      fb.innerHTML = '<div class="feedback ok">✓ Risposta corretta!</div>';
+    } else {
+      fb.innerHTML = `<div class="feedback ko">✗ Sbagliato. La risposta corretta è: <strong>${q.a}</strong></div>`;
+    }
+  } else {
+    fb.innerHTML = '';
+  }
+
+  document.getElementById('btn-prev').disabled = currentIdx === 0;
+  const nextBtn = document.getElementById('btn-next');
+  if (ans === null) {
+    nextBtn.disabled = true;
+    nextBtn.textContent = 'Successiva →';
+  } else if (currentIdx === currentQuiz.length - 1) {
+    nextBtn.disabled = false;
+    nextBtn.textContent = 'Vedi risultati →';
+  } else {
+    nextBtn.disabled = false;
+    nextBtn.textContent = 'Successiva →';
+  }
+}
+
+function selectAnswer(opt) {
+  if (answers[currentIdx] !== null) return;
+  answers[currentIdx] = opt;
+  renderQuestion();
+}
+
+function navigate(dir) {
+  if (dir === 1 && currentIdx === currentQuiz.length - 1) {
+    showResults();
+    return;
+  }
+  currentIdx = Math.max(0, Math.min(currentQuiz.length - 1, currentIdx + dir));
+  renderQuestion();
+}
+
+function showResults() {
+  const correct = answers.filter((a, i) => a !== null && a === currentQuiz[i].a).length;
+  const total = currentQuiz.length;
+  const pct = Math.round((correct / total) * 100);
+  let msg = '';
+  if (pct >= 90) msg = '🏆 Eccellente! Preparazione ottima.';
+  else if (pct >= 75) msg = '👍 Buon risultato! Continua a studiare.';
+  else if (pct >= 50) msg = '📖 Sufficiente. Ripassare gli argomenti sbagliati.';
+  else msg = '📚 Bisogna ripassare. Riprova dopo aver studiato!';
+
+  document.getElementById('quiz-wrap').style.display = 'none';
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('res-score').textContent = `${correct} / ${total}`;
+  document.getElementById('res-pct').textContent = `${pct}%`;
+  document.getElementById('res-msg').textContent = msg;
+  document.getElementById('header-info').textContent = `${quizTitle} — ${pct}%`;
+}
+
+function restartQuiz() {
+  document.getElementById('results').style.display = 'none';
+  if (lastChunkIndex >= 0) startQuiz(lastChunkIndex);
+  else startRandom();
+}
+
+function goHome() {
+  document.getElementById('quiz-wrap').style.display = 'none';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('home').style.display = 'block';
+  document.getElementById('header-info').textContent = 'Seleziona un quiz';
+}
+
+buildQuizList();
+</script>
+</body>
+</html>
